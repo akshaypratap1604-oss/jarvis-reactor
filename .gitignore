@@ -1,0 +1,45 @@
+node_modules
+dist
+.env
+*.local
+server/.env
+server/dist
+server/data
+server/drive
+server/node_modules
+server/stt/.venv
+server/stt/__pycache__
+
+# Secrets and env files (only the .env.example templates are kept)
+.env.*
+!.env.example
+server/.env.*
+!server/.env.example
+*.pem
+*.key
+
+# Large / machine-local files
+server/stt/models
+server/studio
+graphify-out
+*.log
+__pycache__/
+*.pyc
+.venv/
+
+# Junk files left by old shell redirects (safe to delete by hand)
+endFrames
+isJarvisSpeaking()
+logVoice({
+o.trim())
+speakSentence(line
+window.__log.push('error
+/{
+server/(address.active
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

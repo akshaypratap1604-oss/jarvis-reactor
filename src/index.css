@@ -1,0 +1,725 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #000000;
+  font-family: 'Rajdhani', 'Orbitron', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #ffa040;
+}
+
+canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  outline: none;
+}
+
+.reactor-container {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  background: radial-gradient(circle at center, #0d0803 0%, #000000 70%);
+  overflow: hidden;
+}
+
+/* Subtle holographic vignette scanline overlay */
+.reactor-container::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at center, transparent 35%, rgba(0, 0, 0, 0.7) 100%);
+  background-size: 100% 100%;
+}
+
+@keyframes pulse-dot {
+
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(0.85);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+/* Top-left HUD status badge */
+.hud-header {
+  position: absolute;
+  top: 24px;
+  left: 28px;
+  z-index: 10;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hud-title {
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: 0.25em;
+  color: #ffa033;
+  text-shadow: 0 0 12px rgba(255, 160, 51, 0.7);
+}
+
+.hud-sub {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: rgba(255, 180, 100, 0.65);
+  transition: color 0.3s ease, text-shadow 0.3s ease;
+}
+
+.hud-status.voice-active {
+  color: #ffc233;
+  font-weight: 700;
+  text-shadow: 0 0 10px rgba(255, 170, 0, 0.9);
+}
+
+.hud-audio-meter {
+  width: 140px;
+  height: 3px;
+  margin-top: 5px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(255, 140, 26, 0.2);
+}
+
+.hud-audio-meter-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #ff8800, #ffcc00);
+  box-shadow: 0 0 8px #ffaa00;
+  transition: width 0.06s linear;
+}
+
+/* Top-right telemetry badge */
+.hud-telemetry {
+  position: absolute;
+  top: 24px;
+  right: 160px;
+  z-index: 10;
+  pointer-events: none;
+  font-family: 'Rajdhani', monospace;
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  color: rgba(255, 160, 50, 0.7);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  border-right: 2px solid rgba(255, 140, 26, 0.4);
+  padding-right: 12px;
+}
+
+/* Mic toggle button bottom-right */
+.hud-mic-btn {
+  position: absolute;
+  bottom: 24px;
+  right: 28px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: rgba(22, 14, 7, 0.7);
+  border: 1px solid rgba(255, 140, 26, 0.4);
+  border-radius: 4px;
+  color: #ffaa33;
+  font-family: 'Orbitron', monospace;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 0 12px rgba(255, 140, 26, 0.2);
+  transition: all 0.25s ease;
+  user-select: none;
+}
+
+.hud-mic-btn:hover {
+  background: rgba(35, 20, 10, 0.85);
+  border-color: rgba(255, 165, 45, 0.8);
+  box-shadow: 0 0 16px rgba(255, 150, 30, 0.45);
+  transform: translateY(-1px);
+}
+
+.hud-mic-btn.active {
+  border-color: #00ffaa;
+  color: #00ffaa;
+  box-shadow: 0 0 16px rgba(0, 255, 170, 0.4);
+}
+
+.hud-mic-btn.active .hud-mic-dot {
+  background: #00ffaa;
+  box-shadow: 0 0 10px #00ffaa;
+  animation: pulse-dot 1.2s infinite ease-in-out;
+}
+
+.hud-mic-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff8800;
+  box-shadow: 0 0 6px #ff8800;
+}
+
+/* Voice loop status (push-to-talk): bottom centre, above the canvas */
+.hud-voice {
+  position: absolute;
+  bottom: 76px;
+  left: 50%;
+  z-index: 15;
+  width: min(560px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  font-family: 'Rajdhani', monospace;
+  text-align: center;
+}
+.hud-voice__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
+}
+.hud-voice__state {
+  padding: 6px 14px;
+  background: rgba(18, 12, 6, 0.55);
+  border: 1px solid rgba(255, 140, 26, 0.3);
+  border-radius: 4px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #ffaa33;
+  font-family: 'Orbitron', monospace;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+}
+.hud-voice__state.is-talking {
+  border-color: rgba(255, 170, 51, 0.8);
+  box-shadow: 0 0 14px rgba(255, 150, 30, 0.35);
+}
+.hud-voice__lang {
+  padding: 5px 9px;
+  background: rgba(22, 14, 7, 0.7);
+  border: 1px solid rgba(255, 140, 26, 0.4);
+  border-radius: 4px;
+  color: #ffaa33;
+  font-family: 'Orbitron', monospace;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+.hud-voice__lang:hover:not(:disabled) {
+  border-color: rgba(255, 165, 45, 0.8);
+}
+.hud-voice__lang:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.hud-voice__lang:focus-visible {
+  outline: 2px solid #ffcc66;
+  outline-offset: 2px;
+}
+.hud-voice__text {
+  margin: 0;
+  max-width: 100%;
+  max-height: 4.2em;
+  overflow: hidden;
+  padding: 4px 12px;
+  background: rgba(10, 7, 4, 0.55);
+  border-radius: 4px;
+  color: #ffe2b8;
+  font-size: 15px;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 6px rgba(255, 150, 30, 0.35);
+}
+.hud-voice__text--you {
+  color: #9fffd8;
+}
+.hud-voice__unlock {
+  margin: 0;
+  padding: 5px 12px;
+  background: rgba(40, 24, 6, 0.75);
+  border: 1px dashed rgba(255, 190, 80, 0.7);
+  border-radius: 4px;
+  color: #ffd27a;
+  font-family: 'Orbitron', monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  animation: pulse-dot 2s infinite ease-in-out;
+}
+.hud-voice__type {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  pointer-events: auto;
+}
+.hud-voice__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 7px 10px;
+  background: rgba(10, 7, 4, 0.75);
+  border: 1px solid rgba(255, 140, 26, 0.45);
+  border-radius: 4px;
+  color: #ffe2b8;
+  font-family: 'Rajdhani', monospace;
+  font-size: 15px;
+}
+.hud-voice__input::placeholder {
+  color: rgba(255, 210, 160, 0.55);
+}
+.hud-voice__input:focus-visible {
+  outline: 2px solid #ffcc66;
+  outline-offset: 1px;
+}
+@media (max-width: 700px) {
+  .hud-voice {
+    bottom: 120px;
+  }
+}
+
+/* Mic Error / Notification Banner */
+.hud-mic-error {
+  position: absolute;
+  bottom: 68px;
+  right: 28px;
+  z-index: 20;
+  padding: 6px 12px;
+  background: rgba(40, 10, 10, 0.85);
+  border: 1px solid rgba(255, 60, 60, 0.6);
+  border-radius: 4px;
+  color: #ff8888;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  font-family: 'Rajdhani', monospace;
+  pointer-events: none;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Debug Overlay (Toggled with 'D' key) */
+.hud-debug-overlay {
+  position: absolute;
+  bottom: 80px;
+  left: 28px;
+  z-index: 25;
+  background: rgba(12, 8, 4, 0.82);
+  border: 1px solid rgba(255, 140, 26, 0.4);
+  border-radius: 6px;
+  padding: 12px 16px;
+  font-family: 'Rajdhani', monospace;
+  font-size: 12px;
+  color: #ffbb66;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 200px;
+  pointer-events: none;
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.8);
+}
+
+.hud-debug-header {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: #ffa033;
+  border-bottom: 1px solid rgba(255, 140, 26, 0.3);
+  padding-bottom: 4px;
+  margin-bottom: 2px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.hud-debug-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hud-debug-bar {
+  flex: 1;
+  height: 4px;
+  background: rgba(255, 140, 26, 0.2);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.hud-debug-fill {
+  height: 100%;
+  background: #ff9900;
+  width: 0%;
+}
+
+.hud-debug-peak {
+  color: #ff3300;
+  font-weight: 800;
+}
+
+/* Top-right telemetry badge */
+.hud-telemetry {
+  position: absolute;
+  top: 24px;
+  right: 28px;
+  z-index: 10;
+  pointer-events: none;
+  font-family: 'Rajdhani', monospace;
+  font-size: 13px;
+  letter-spacing: 0.15em;
+  color: rgba(255, 175, 75, 0.85);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  border-right: 2px solid rgba(255, 140, 26, 0.5);
+  padding-right: 14px;
+  text-shadow: 0 0 8px rgba(255, 140, 26, 0.4);
+}
+
+/* The REACTOR SPECTRUM panel styles live in src/reactor/spectrum-panel.css. */
+
+/* Gesture control corner widget: webcam hand tracking preview + toggle (useHandGesture). */
+.hud-gesture {
+  position: fixed;
+  right: 28px;
+  bottom: 76px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+}
+
+/* INFO toggle: the two corner blocks fade out toward their own edge (the button row never moves). */
+.hud-info {
+  transition: opacity 250ms ease, transform 250ms ease, visibility 0s;
+}
+.hud-info.is-hidden {
+  opacity: 0;
+  transform: translateX(-18px);
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 250ms ease, transform 250ms ease, visibility 0s linear 250ms;
+}
+.hud-info--right.is-hidden {
+  transform: translateX(18px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-info,
+  .hud-info.is-hidden {
+    transition: none;
+  }
+}
+
+/* G-key gesture debug overlay: sits above the webcam preview, bottom-right */
+.gesture-debug {
+  position: fixed;
+  right: 28px;
+  bottom: 214px;
+  z-index: 31;
+  min-width: 190px;
+  padding: 8px 10px;
+  background: rgba(10, 7, 4, 0.78);
+  border: 1px solid rgba(255, 140, 26, 0.45);
+  border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: #ffb066;
+  pointer-events: none;
+}
+.gesture-debug > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+}
+.gesture-debug b {
+  color: #ffe2b8;
+  font-weight: 600;
+}
+
+/* INITIALIZE: enables Jarvis's voice (welcome back) when the boot intro was skipped */
+.hud-init-btn {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 28px;
+  background: rgba(22, 14, 7, 0.78);
+  border: 1px solid rgba(255, 140, 26, 0.6);
+  border-radius: 4px;
+  color: #ffaa33;
+  font-family: 'Orbitron', monospace;
+  font-size: 13px;
+  letter-spacing: 0.24em;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 0 18px rgba(255, 140, 26, 0.3), inset 0 0 12px rgba(255, 140, 26, 0.12);
+  animation: hud-init-glow 2.4s ease-in-out infinite;
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
+
+.hud-init-btn:hover,
+.hud-init-btn:focus-visible {
+  background: rgba(35, 20, 10, 0.9);
+  border-color: #ffcc66;
+  outline: none;
+}
+
+.hud-init-btn__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff8800;
+  box-shadow: 0 0 8px #ff8800;
+}
+
+@keyframes hud-init-glow {
+  0%, 100% { box-shadow: 0 0 14px rgba(255, 140, 26, 0.25), inset 0 0 10px rgba(255, 140, 26, 0.1); }
+  50% { box-shadow: 0 0 26px rgba(255, 150, 30, 0.55), inset 0 0 14px rgba(255, 140, 26, 0.2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-init-btn { animation: none; }
+}
+
+/* CALL MODE: the JARVIS button glows orange and pulses while Jarvis is on; mm:ss timer beside the label */
+.hud-call-btn.is-live {
+  border-color: rgba(255, 150, 30, 0.95);
+  color: #ffb347;
+  background: rgba(48, 26, 6, 0.82);
+  animation: hud-call-pulse 1.6s ease-in-out infinite;
+}
+
+.hud-call-btn.is-live .hud-mic-dot {
+  background: #ff9a1f;
+  box-shadow: 0 0 12px #ff9a1f;
+  animation: pulse-dot 1.2s infinite ease-in-out;
+}
+
+.hud-call-btn__time {
+  font-variant-numeric: tabular-nums;
+  color: #ffe2b8;
+  opacity: 0.85;
+}
+
+@keyframes hud-call-pulse {
+  0%, 100% { box-shadow: 0 0 10px rgba(255, 140, 26, 0.3); }
+  50% { box-shadow: 0 0 24px rgba(255, 140, 26, 0.7); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-call-btn.is-live { animation: none; }
+}
+
+/* VOICE COMMANDS: mic toggle (stacked above the call button) and the small HUD readout */
+.hud-cmd-btn {
+  /* Same row as START CALL, to its left. (It used to sit at bottom:112px and collided with the
+     gesture widget's "OFF" status text.) 250px clears "END CALL 00:00", the widest call button. */
+  bottom: 24px;
+  right: 250px;
+  white-space: nowrap;
+  z-index: 25; /* above the gesture label, never underneath it */
+}
+
+/* Very narrow: START CALL and VOICE COMMANDS stack instead of overlapping the gesture widget. */
+@media (max-width: 560px) {
+  .hud-cmd-btn {
+    right: 28px;
+    bottom: 72px;
+  }
+  .hud-gesture {
+    bottom: 120px;
+  }
+}
+
+.hud-cmd {
+  position: absolute;
+  top: 92px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  width: min(420px, calc(100vw - 32px));
+  padding: 8px 12px;
+  background: rgba(22, 14, 7, 0.62);
+  border: 1px solid rgba(255, 140, 26, 0.35);
+  border-radius: 4px;
+  font-family: 'Orbitron', monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: #ffd27a;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  pointer-events: auto;
+}
+
+.hud-cmd__blocked {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.hud-cmd__open,
+.hud-cmd__dismiss {
+  padding: 6px 12px;
+  background: rgba(255, 120, 20, 0.16);
+  border: 1px solid rgba(255, 150, 60, 0.75);
+  border-radius: 4px;
+  color: #ffcc66;
+  font: inherit;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+
+.hud-cmd__open {
+  flex: 1;
+  box-shadow: 0 0 12px rgba(255, 140, 26, 0.35);
+}
+
+.hud-cmd__open:hover,
+.hud-cmd__open:focus-visible,
+.hud-cmd__dismiss:hover,
+.hud-cmd__dismiss:focus-visible {
+  background: rgba(255, 120, 20, 0.3);
+  outline: none;
+}
+
+/* TASK PILL: the single "what Jarvis is doing" line, centred under the reactor */
+.task-pill {
+  position: fixed;
+  left: 50%;
+  bottom: 28px; /* centred under the reactor, where the ON CALL label used to be */
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 6px 14px;
+  background: rgba(22, 14, 7, 0.72);
+  border: 1px solid rgba(255, 140, 26, 0.55);
+  border-radius: 4px;
+  box-shadow: 0 0 14px rgba(255, 140, 26, 0.28);
+  font-family: 'Orbitron', monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ffd27a;
+  text-shadow: 0 0 8px rgba(255, 150, 30, 0.5);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 8px);
+  transition: opacity 0.25s ease, transform 0.25s ease, visibility 0s linear 0.25s;
+}
+
+.task-pill.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition: opacity 0.25s ease, transform 0.25s ease, visibility 0s;
+}
+
+.task-pill.is-done {
+  color: #9dffc4;
+  border-color: rgba(90, 255, 160, 0.5);
+  box-shadow: 0 0 14px rgba(90, 255, 160, 0.22);
+}
+
+.task-pill.is-failed {
+  color: #ff9a8a;
+  border-color: rgba(255, 90, 70, 0.6);
+  box-shadow: 0 0 14px rgba(255, 80, 60, 0.28);
+}
+
+.task-pill__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-pill__dots {
+  display: inline-flex;
+  gap: 3px;
+  flex: none;
+}
+
+.task-pill__dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ff9900;
+  box-shadow: 0 0 6px #ff9900;
+  animation: pulse-dot 1s infinite ease-in-out;
+}
+
+.task-pill__dots i:nth-child(2) { animation-delay: 0.15s; }
+.task-pill__dots i:nth-child(3) { animation-delay: 0.3s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .task-pill, .task-pill.is-visible { transition: opacity 0.2s ease; }
+  .task-pill__dots i { animation: none; }
+}
+
+/* CAPTIONS OFF (header button / K): fade the on-screen text out. Display only; voice, Gemini and tasks keep running.
+   body[data-captions] is set by hooks/useCaptions.js. Hidden text never catches clicks. */
+.hud-voice__state,
+.hud-voice__text {
+  transition: opacity 0.2s ease;
+}
+body[data-captions='off'] .hud-voice__state,
+body[data-captions='off'] .hud-voice__text,
+body[data-captions='off'] .task-pill,
+body[data-captions='off'] .task-pill.is-visible {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+}
+
+/* Perf governor level >= 2 (reactor/perfGovernor.js): no glass blur over the moving reactor canvas. */
+.jarvis-lite-fx * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+

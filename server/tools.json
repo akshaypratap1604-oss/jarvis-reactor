@@ -1,0 +1,50 @@
+[
+  {
+    "id": "browser",
+    "label": "Open Browser",
+    "icon": "globe",
+    "open": {
+      "url": "https://www.google.com"
+    }
+  },
+  {
+    "id": "calculator",
+    "label": "Calculator",
+    "icon": "calculator",
+    "open": {
+      "app": "calculator"
+    }
+  },
+  {
+    "id": "spotify",
+    "label": "Spotify",
+    "icon": "music",
+    "open": {
+      "app": "spotify"
+    }
+  },
+  {
+    "id": "vscode",
+    "label": "VS Code",
+    "icon": "code",
+    "open": {
+      "app": "vscode"
+    }
+  },
+  {
+    "id": "notepad",
+    "label": "Notepad",
+    "icon": "file",
+    "open": {
+      "app": "notepad"
+    }
+  },
+  {
+    "id": "power",
+    "label": "Power",
+    "icon": "power",
+    "open": {
+      "power": "shutdown"
+    }
+  }
+]

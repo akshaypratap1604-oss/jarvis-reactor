@@ -1,0 +1,225 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&display=swap');
+
+/* J.A.R.V.I.S. boot intro — every rule is scoped under .jb so nothing leaks into the app. */
+.jb {
+  --bg: #020a16;
+  --panel: #041427;
+  --line: #18d8ff;
+  --line-dim: rgba(24, 216, 255, .28);
+  --line-faint: rgba(24, 216, 255, .09);
+  --text: #bff4ff;
+  --bright: #eafcff;
+  --deep: #0a7fd6;
+  --f-display: "Orbitron", "Eurostile", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "Share Tech Mono", ui-monospace, "Consolas", monospace;
+
+  position: fixed; inset: 0; z-index: 9999;
+  background: #000; color: var(--text); font-family: var(--f-mono);
+  overflow: hidden; color-scheme: dark;
+  transition: opacity .9s ease;
+}
+.jb.leave { opacity: 0; pointer-events: none; }
+.jb *, .jb *::before, .jb *::after { box-sizing: border-box; }
+.jb button { font: inherit; color: inherit; }
+.jb [hidden] { display: none !important; }
+
+/* ---------- floating window: fixed 1500x985 design, scaled by --k ---------- */
+.jb .jb-win {
+  position: fixed; left: 50%; top: 50%; width: 1500px; height: 985px;
+  transform: translate(-50%, -50%) scale(var(--k, .42)); transform-origin: center;
+}
+
+/* ---------- HUD grid ---------- */
+.jb .hud {
+  position: relative; width: 100%; height: 100%;
+  display: grid; gap: 14px 22px; padding: 30px 30px 26px 46px;
+  grid-template-columns: minmax(300px, 1.05fr) minmax(320px, 1.35fr) minmax(220px, .62fr);
+  grid-template-rows: auto auto 1fr auto auto;
+  grid-template-areas:
+    "head  core status"
+    "log   core menu"
+    "log   core stats"
+    "info  core stats"
+    "store wave stable";
+  isolation: isolate;
+  background: radial-gradient(ellipse at 58% 45%, rgba(8, 48, 92, .55) 0%, transparent 62%), var(--bg);
+  box-shadow: 0 0 50px rgba(24, 216, 255, .35), 0 0 120px rgba(24, 216, 255, .12);
+}
+.jb .frame { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; overflow: visible; pointer-events: none; filter: drop-shadow(0 0 6px var(--line)); }
+.jb .frame path { fill: none; stroke: var(--line); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 1.2s cubic-bezier(.6, 0, .2, 1); }
+.jb .frame .thin { stroke-width: 1; opacity: .55; }
+.jb .ruler { position: absolute; top: 2px; left: 42%; width: 20%; height: 14px; z-index: -1;
+  background: repeating-linear-gradient(90deg, var(--line) 0 3px, transparent 3px 12px); filter: drop-shadow(0 0 4px var(--line)); }
+.jb .chev { position: absolute; left: 12px; top: 46%; display: flex; flex-direction: column; gap: 6px; color: var(--line); }
+.jb .chev span { width: 10px; height: 10px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-135deg); opacity: .8; }
+.jb .gridbg { position: absolute; inset: 0; z-index: -2; pointer-events: none;
+  background-image: linear-gradient(var(--line-faint) 1px, transparent 1px), linear-gradient(90deg, var(--line-faint) 1px, transparent 1px);
+  background-size: 44px 44px; -webkit-mask-image: radial-gradient(ellipse at 58% 45%, #000 30%, transparent 80%); mask-image: radial-gradient(ellipse at 58% 45%, #000 30%, transparent 80%); }
+.jb .scan { position: absolute; left: 0; right: 0; top: 0; height: 2px; z-index: 5; pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg, transparent, var(--line), transparent); box-shadow: 0 0 18px var(--line); }
+.jb .scan.go { animation: jb-sweep 1.3s cubic-bezier(.5, 0, .5, 1) 1; }
+@keyframes jb-sweep { 0% { top: 0; opacity: 1; } 100% { top: 100%; opacity: .2; } }
+.jb .hud::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 6;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .08) 0 1px, transparent 1px 3px); mix-blend-mode: multiply; }
+
+/* ---------- cut-corner panels ---------- */
+.jb .cut { --c: 16px; position: relative; padding: 16px 20px;
+  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+  background: var(--line); }
+.jb .cut::before { content: ""; position: absolute; inset: 1.5px; background: linear-gradient(180deg, #061a33, var(--panel)); z-index: 0;
+  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c)); }
+.jb .cut > * { position: relative; z-index: 1; }
+
+/* ---------- header ---------- */
+.jb .head { grid-area: head; min-width: 0; }
+.jb h1 { font-family: var(--f-display); font-weight: 900; font-size: 58px; letter-spacing: .08em; margin: 0; color: var(--bright);
+  text-shadow: 0 0 10px var(--line), 0 0 30px rgba(24, 216, 255, .5); white-space: nowrap; min-height: 1.2em; line-height: 1.2; }
+.jb h1 .cur { color: var(--line); animation: jb-blink .7s steps(1) infinite; }
+@keyframes jb-blink { 50% { opacity: 0; } }
+.jb .sub { font-family: var(--f-display); font-weight: 500; font-size: 15px; letter-spacing: .14em; color: var(--line); margin: 8px 0 14px; text-shadow: 0 0 8px var(--line); }
+.jb .rule { height: 2px; background: linear-gradient(90deg, var(--line), var(--line-dim)); position: relative; max-width: 480px; box-shadow: 0 0 8px var(--line); }
+.jb .rule::after { content: ""; position: absolute; right: -2px; top: -5px; border: 6px solid transparent; border-left-color: var(--line); }
+
+/* ---------- boot log ---------- */
+.jb .log { grid-area: log; min-width: 0; font-size: 16px; letter-spacing: .06em; align-self: start; }
+.jb .ln { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: baseline; max-width: 470px; line-height: 2; text-shadow: 0 0 6px rgba(24, 216, 255, .6); }
+.jb .ln .dots { border-bottom: 1px dotted var(--line-dim); transform: translateY(-4px); }
+.jb .ln .ok { color: var(--bright); opacity: 1; transition: opacity .15s; }
+.jb .ln .ok.wait { opacity: 0; }
+.jb .ln.last .dots, .jb .ln.last .ok { visibility: hidden; }
+.jb .divider { margin: 14px 0; height: 2px; max-width: 470px; background: linear-gradient(90deg, var(--line), var(--line-dim) 70%, transparent); box-shadow: 0 0 8px var(--line); }
+.jb .quote { font-size: 14px; line-height: 1.8; letter-spacing: .06em; margin: 0; max-width: 40ch; }
+.jb .quote cite { display: block; font-style: normal; opacity: .75; }
+
+/* ---------- HUD reactor ---------- */
+.jb .core { grid-area: core; position: relative; min-height: 420px; }
+.jb .jb-cv { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* ---------- status ---------- */
+.jb .status { grid-area: status; display: flex; flex-direction: column; gap: 10px; align-items: flex-end; min-width: 0; }
+.jb .online { display: flex; align-items: center; gap: 10px; font-family: var(--f-display); font-weight: 700; letter-spacing: .1em; font-size: 15px; color: var(--bright); }
+.jb .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--line); box-shadow: 0 0 10px var(--line), 0 0 20px var(--line); animation: jb-pulse 1.6s ease-in-out infinite; }
+@keyframes jb-pulse { 50% { opacity: .4; transform: scale(.8); } }
+.jb .mini, .jb .wave { display: flex; align-items: flex-end; gap: 3px; }
+.jb .mini { height: 26px; }
+.jb .mini i, .jb .wave i { display: block; width: 4px; height: 100%; background: var(--line); box-shadow: 0 0 6px var(--line); transform-origin: bottom; transform: scaleY(.12); transition: transform .09s linear; }
+.jb .ctl { display: flex; gap: 8px; }
+.jb .ctl button { background: transparent; border: 1px solid var(--line-dim); padding: 5px 10px; font-size: 11px; letter-spacing: .14em; cursor: pointer; color: var(--line); }
+.jb .ctl button:hover { border-color: var(--line); background: rgba(24, 216, 255, .08); }
+.jb button:focus-visible { outline: 2px solid var(--bright); outline-offset: 2px; }
+
+/* ---------- menu ---------- */
+.jb .menu { grid-area: menu; padding: 8px 14px; }
+.jb .menu button { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 14px; width: 100%;
+  background: transparent; border: 0; border-bottom: 1px solid var(--line-dim); padding: 13px 4px; cursor: pointer;
+  font-family: var(--f-display); font-weight: 700; font-size: 14px; letter-spacing: .1em; color: var(--bright); text-align: left; }
+.jb .menu button:last-child { border-bottom: 0; }
+.jb .menu button svg { width: 30px; height: 30px; stroke: var(--line); fill: none; stroke-width: 1.6; filter: drop-shadow(0 0 4px var(--line)); }
+.jb .menu button .arr { color: var(--line); font-family: var(--f-mono); }
+.jb .menu button:hover { background: rgba(24, 216, 255, .07); }
+
+/* ---------- stats ---------- */
+.jb .stats { grid-area: stats; display: flex; flex-direction: column; gap: 14px; align-self: start; }
+.jb .st { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; }
+.jb .st b { font-family: var(--f-display); font-weight: 700; font-size: 14px; letter-spacing: .08em; color: var(--bright); }
+.jb .st-val { font-variant-numeric: tabular-nums; color: var(--text); }
+.jb .bar { grid-column: 1 / -1; height: 10px; border: 1px solid var(--line-dim); padding: 1px; }
+.jb .bar div, .jb .sbar div { height: 100%; width: 0; background: linear-gradient(90deg, var(--deep), var(--line)); box-shadow: 0 0 8px var(--line); }
+
+/* ---------- info + storage ---------- */
+.jb .info { grid-area: info; align-self: end; }
+.jb .ph { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid var(--line-dim); padding-bottom: 10px; margin-bottom: 12px; }
+.jb .ph h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-family: var(--f-display); font-size: 15px; letter-spacing: .1em; color: var(--bright); font-weight: 700; }
+.jb .ph h2 svg, .jb .icon { width: 24px; height: 24px; stroke: var(--line); fill: none; stroke-width: 1.6; flex: none; }
+.jb .when { font-variant-numeric: tabular-nums; color: var(--bright); font-size: 15px; }
+.jb .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.jb .cell { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 13px; line-height: 1.5; }
+.jb .cell + .cell { border-left: 1px solid var(--line-dim); padding-left: 12px; }
+.jb .cell strong { display: block; font-family: var(--f-display); font-size: 18px; color: var(--bright); }
+.jb .icon.big { width: 36px; height: 36px; }
+.jb .store { grid-area: store; }
+.jb .srow { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; }
+.jb .srow h2 { margin: 0; font-family: var(--f-display); font-size: 15px; letter-spacing: .1em; color: var(--bright); }
+.jb .sbar { grid-column: 1 / 3; height: 12px; border: 1px solid var(--line-dim); padding: 1px; }
+.jb .sval { text-align: right; font-variant-numeric: tabular-nums; color: var(--bright); }
+
+/* ---------- bottom ---------- */
+.jb .wave { grid-area: wave; height: 46px; align-self: end; justify-content: center; }
+.jb .stable { grid-area: stable; align-self: end; display: flex; align-items: center; gap: 10px; justify-content: flex-end;
+  font-family: var(--f-display); font-weight: 700; letter-spacing: .1em; font-size: 14px; color: var(--bright); }
+
+/* ---------- boot states ---------- */
+.jb .rv { transition: opacity .5s ease, transform .55s cubic-bezier(.2, .8, .2, 1); }
+.jb .booting .rv:not(.in) { opacity: 0; transform: translateY(8px); }
+.jb .booting .menu .rv:not(.in) { transform: translateX(30px); }
+.jb .booting .panel.rv:not(.in) { transform: scaleY(0); transform-origin: top; }
+.jb .booting .frame:not(.in) path { stroke-dashoffset: 1; }
+.jb .booting .frame:not(.in) { opacity: 1; transform: none; }
+.jb .hud.flicker { animation: jb-flick .55s steps(2) 1; }
+@keyframes jb-flick { 0% { opacity: .1; } 20% { opacity: 1; } 35% { opacity: .2; } 55% { opacity: 1; } 70% { opacity: .4; } 100% { opacity: 1; } }
+
+/* ---------- CRT power-on ---------- */
+.jb .crt { position: absolute; inset: 0; z-index: 15; pointer-events: none; display: none; overflow: hidden; }
+.jb .crt.on { display: block; }
+.jb .crt i { position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px; background: var(--bright);
+  box-shadow: 0 0 10px #fff, 0 0 28px var(--line), 0 0 70px var(--line); transform: scaleX(0); }
+.jb .crt b { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 20px #fff, 0 0 50px var(--line); opacity: 0; }
+.jb .crt.on i { animation: jb-crtLine 1.2s cubic-bezier(.75, 0, .2, 1) forwards; }
+.jb .crt.on b { animation: jb-crtDot .5s ease-out forwards; }
+@keyframes jb-crtDot { 0% { opacity: 1; transform: scale(.2); } 40% { opacity: 1; transform: scale(1.4); } 100% { opacity: 0; transform: scale(.3); } }
+@keyframes jb-crtLine {
+  0% { transform: scaleX(0) scaleY(1); opacity: 1; }
+  38% { transform: scaleX(1) scaleY(1); opacity: 1; }
+  50% { transform: scaleX(1) scaleY(1.6); opacity: 1; }
+  68% { transform: scaleX(1) scaleY(90); opacity: .1; }
+  100% { transform: scaleX(1) scaleY(170); opacity: 0; } }
+.jb .hud.crt-in { animation: jb-crtOpen 1.2s cubic-bezier(.75, 0, .2, 1) forwards; }
+@keyframes jb-crtOpen {
+  0% { clip-path: inset(50% 50% 50% 50%); filter: brightness(4) saturate(.4); }
+  38% { clip-path: inset(calc(50% - 2px) 0 calc(50% - 2px) 0); filter: brightness(4) saturate(.4); }
+  50% { clip-path: inset(calc(50% - 3px) 0 calc(50% - 3px) 0); filter: brightness(3); }
+  100% { clip-path: inset(-160px -160px -160px -160px); filter: brightness(1); } }
+
+/* ---------- exit ---------- */
+.jb .hud.exit { animation: jb-exit 1.1s cubic-bezier(.6, 0, .3, 1) forwards; }
+@keyframes jb-exit { 0% { transform: scale(1); opacity: 1; filter: brightness(1); } 45% { filter: brightness(2.2); } 100% { transform: scale(2.8); opacity: 0; filter: brightness(3) blur(8px); } }
+.jb .jb-flash { position: fixed; inset: 0; z-index: 14; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at 50% 50%, #fff 0%, rgba(190, 245, 255, .92) 22%, rgba(24, 216, 255, .35) 52%, transparent 80%); }
+.jb .jb-flash.go { animation: jb-flash 1s ease-out forwards; }
+@keyframes jb-flash { 0% { opacity: 0; } 22% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ---------- start gate ---------- */
+.jb .jb-gate { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(0, 0, 0, .86); padding: 16px; }
+.jb .gbox { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.jb .jb-start { font-family: var(--f-display); font-weight: 700; letter-spacing: .2em; font-size: clamp(14px, 2vw, 20px); color: var(--bright);
+  background: rgba(24, 216, 255, .06); border: 2px solid var(--line); padding: 18px 34px; cursor: pointer;
+  box-shadow: 0 0 18px rgba(24, 216, 255, .45), inset 0 0 18px rgba(24, 216, 255, .2); text-shadow: 0 0 8px var(--line); animation: jb-glow 1.8s ease-in-out infinite; }
+@keyframes jb-glow { 50% { box-shadow: 0 0 34px rgba(24, 216, 255, .8), inset 0 0 24px rgba(24, 216, 255, .35); } }
+.jb .gbox p { margin: 0; font-size: 12px; letter-spacing: .18em; opacity: .7; }
+
+
+/* ---------- readability: bigger, crisper text inside the scaled window ---------- */
+.jb .hud{grid-template-columns:minmax(0,1.32fr) minmax(0,1.1fr) minmax(0,.7fr)}
+.jb h1{font-size:64px}
+.jb .sub{font-size:17px;white-space:nowrap}
+.jb .log{font-size:19px}
+.jb .ln>span:first-child{white-space:nowrap}
+.jb .ln{max-width:none;text-shadow:0 0 4px rgba(24,216,255,.45)}
+.jb .divider{max-width:none}
+.jb .quote{font-size:16px;max-width:none}
+.jb .online{font-size:20px}
+.jb .ctl button{font-size:14px;padding:6px 12px}
+.jb .menu button{font-size:19px;padding:14px 4px}
+/* the Video Studio stylesheet also defines a global .st (min-height:100vh, dark bg).
+   Neutralise it inside the boot HUD so the stats panel keeps its own size. */
+.jb .st{min-height:0;background:none;color:inherit;font-family:inherit}
+.jb .stats{overflow:hidden;min-height:0;max-height:100%}
+.jb .hud>*{min-width:0;min-height:0}
+
+/* ---------- watermark (only lives inside the boot intro) ---------- */
+.jb .jb-mark{position:fixed;right:clamp(12px,2vw,28px);bottom:clamp(10px,1.8vh,22px);z-index:21;pointer-events:none;user-select:none;
+  font-family:var(--f-display);font-weight:600;font-size:clamp(11px,.9vw,14px);letter-spacing:.22em;text-transform:uppercase;
+  color:var(--bright);opacity:0;text-shadow:0 0 6px rgba(24,216,255,.7),0 0 14px rgba(24,216,255,.35);
+  animation:jb-mark-in 1.2s ease-out .4s forwards}
+@keyframes jb-mark-in{from{opacity:0;transform:translateY(6px)}to{opacity:.6;transform:none}}

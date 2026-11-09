@@ -1,0 +1,39 @@
+{
+  "name": "jarvis-reactor",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k -n web,api -c magenta,cyan \"vite\" \"npm run dev --prefix server\"",
+    "dev:all": "npm run dev",
+    "dev:web": "vite",
+    "dev:server": "npm run dev --prefix server",
+    "build": "tsc -p tsconfig.json --noEmit && vite build && npm run build --prefix server",
+    "start": "cross-env NODE_ENV=production npm run start --prefix server",
+    "preview": "vite preview",
+    "test": "npm test --prefix server",
+    "typecheck": "tsc -p tsconfig.json --noEmit && npm run typecheck --prefix server",
+    "postinstall": "npm install --prefix server"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.2.0",
+    "concurrently": "^10.0.6",
+    "lucide-react": "^1.63.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.18.5",
+    "three": "^0.165.0",
+    "zustand": "^5.0.16"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.31",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.3.1",
+    "cross-env": "^10.1.0",
+    "typescript": "^7.0.2",
+    "vite": "^5.3.4"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

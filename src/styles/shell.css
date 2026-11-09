@@ -1,0 +1,296 @@
+/* Cross-fade between the reactor and the dashboard (see src/app/shell.ts, FADE_MS). */
+.view-fade {
+  transition: opacity 250ms ease;
+}
+.view-fade--in {
+  opacity: 1;
+}
+.view-fade--out {
+  opacity: 0;
+}
+
+/* "DASHBOARD [D]" on the animation view. Overrides the legacy rules in hud.css. */
+/* Top bar: one centred row, [EN-IN] [DASHBOARD [D]] [BARGE-IN] [GESTURE]. The side slots are portal targets
+   whose buttons become flex items of the bar (display: contents), so empty slots take no room. */
+.top-bar {
+  position: fixed;
+  top: 16px;
+  left: 0;
+  right: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  pointer-events: none;
+}
+.top-bar > *,
+.top-bar__side > * {
+  pointer-events: auto;
+}
+.top-bar__side {
+  display: contents;
+}
+
+.view-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--toggle-accent, #19d3ff);
+  border-radius: 4px;
+  background: rgba(4, 10, 18, 0.72);
+  color: var(--toggle-accent, #19d3ff);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: background 160ms ease, box-shadow 160ms ease;
+}
+.view-toggle:hover {
+  background: rgba(4, 10, 18, 0.9);
+  box-shadow: 0 0 14px var(--toggle-line, rgba(25, 211, 255, 0.35));
+  color: var(--toggle-accent, #19d3ff);
+}
+.view-toggle:focus-visible {
+  outline: 2px solid var(--toggle-accent, #19d3ff);
+  outline-offset: 3px;
+}
+.view-toggle .view-toggle__key {
+  opacity: 0.75;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+/* Inside the bar the buttons are plain grid items: cancel the legacy fixed/offset rules in hud.css and dashboard.css. */
+.top-bar .view-toggle {
+  position: relative;
+  inset: auto;
+  transform: none;
+  margin: 0;
+}
+
+/* Slide handle + show/hide of the button row (components/TopBar.jsx). Transform + opacity only: the row
+   stays laid out in its open position and the buttons collapse onto the handle, which slides to the centre. */
+.top-bar__handle {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--toggle-accent, #19d3ff);
+  border-radius: 4px;
+  background: rgba(4, 10, 18, 0.72);
+  color: var(--toggle-accent, #19d3ff);
+  font: 700 16px/1 'Rajdhani', sans-serif;
+  cursor: pointer;
+  box-shadow: 0 0 10px var(--toggle-line, rgba(25, 211, 255, 0.35));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transform: translateX(var(--tb-handle-x, 0px));
+}
+.top-bar.is-open .top-bar__handle {
+  transform: none;
+}
+.top-bar__handle:hover {
+  background: rgba(4, 10, 18, 0.9);
+  box-shadow: 0 0 14px var(--toggle-line, rgba(25, 211, 255, 0.35));
+}
+.top-bar__handle:focus-visible {
+  outline: 2px solid var(--toggle-accent, #19d3ff);
+  outline-offset: 3px;
+}
+.top-bar__handle span {
+  margin-top: -2px; /* optically centre the chevron glyph */
+}
+.top-bar__handle-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+}
+
+.top-bar .view-toggle {
+  transition: transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--tb-i, 0) * 40ms),
+    opacity 300ms ease-out calc(var(--tb-i, 0) * 40ms), background 160ms ease, box-shadow 160ms ease,
+    visibility 0s;
+}
+.top-bar:not(.is-open) .view-toggle {
+  opacity: 0;
+  transform: translateX(var(--tb-x, 0px)) scale(0.6);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 250ms ease-in, opacity 250ms ease-in, visibility 0s linear 250ms;
+}
+.top-bar.is-open .view-toggle {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+}
+/* No animation until the first layout is measured, and none at all with reduced motion. */
+.top-bar:not(.is-ready) .view-toggle,
+.top-bar:not(.is-ready) .top-bar__handle {
+  transition: none;
+}
+.top-bar.is-ready .top-bar__handle {
+  transition: transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1), background 160ms ease, box-shadow 160ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .top-bar .view-toggle,
+  .top-bar:not(.is-open) .view-toggle,
+  .top-bar.is-ready .top-bar__handle {
+    transition: none;
+  }
+}
+
+/* EN-IN / BARGE-IN: same button, with a visible state. ON = faint accent fill, OFF = outline + dimmer text. */
+.view-toggle--chip {
+  color: color-mix(in srgb, var(--toggle-accent, #19d3ff) 60%, transparent);
+}
+.view-toggle--chip.is-on {
+  color: var(--toggle-accent, #19d3ff);
+  background: color-mix(in srgb, var(--toggle-accent, #19d3ff) 16%, rgba(4, 10, 18, 0.72));
+}
+.view-toggle--chip:hover {
+  color: var(--toggle-accent, #19d3ff);
+}
+.view-toggle--chip.is-on:hover {
+  background: color-mix(in srgb, var(--toggle-accent, #19d3ff) 24%, rgba(4, 10, 18, 0.9));
+}
+.chip-short {
+  display: none;
+}
+
+/* Gesture button: hand icon + tracking dot (grey = no hand, pulsing green = hand tracked). */
+.gesture-btn svg {
+  flex: none;
+}
+.gesture-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+.gesture-dot--idle {
+  background: #7d8a96;
+}
+.gesture-dot--live {
+  background: #3dff9a;
+  box-shadow: 0 0 8px #3dff9a;
+  animation: gesture-dot-pulse 1.2s infinite ease-in-out;
+}
+@keyframes gesture-dot-pulse {
+  0%, 100% { opacity: 0.55; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gesture-dot--live { animation: none; }
+}
+
+/* Label stages for the 7-item row (it is ~820px wide with full labels and must not run into the corner blocks):
+   full labels -> short labels (EN, DASH, BARGE; the icon buttons lose their text) -> icons only, with tooltips. */
+.chip-icon {
+  display: none;
+}
+@media (max-width: 1700px) {
+  .chip-full {
+    display: none;
+  }
+  .chip-short {
+    display: inline;
+  }
+  .view-toggle--chip {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 1230px) {
+  .chip-short {
+    display: none;
+  }
+  .chip-icon {
+    display: inline-block;
+    flex: none;
+  }
+  .top-bar .view-toggle {
+    padding-inline: 10px;
+  }
+}
+
+/* Narrower screens: the reactor's title spans the top edge and its hint/mic fill the bottom,
+   so the bar sits in the gap just below the HUD header block. */
+@media (max-width: 960px) {
+  .top-bar {
+    top: 108px;
+  }
+}
+
+/* Shown by app/ErrorBoundary when a view crashes. */
+.view-error {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  background: #040a12;
+  color: #e6f4ff;
+  font-family: 'Inter', sans-serif;
+  text-align: center;
+  user-select: text;
+}
+.view-error__title {
+  margin: 0;
+  color: #ffb020;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.view-error__msg {
+  max-width: 60ch;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 92, 92, 0.4);
+  border-radius: 6px;
+  color: #ff8a8a;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+}
+.view-error__retry {
+  padding: 8px 14px;
+  border: 1px solid rgba(25, 211, 255, 0.5);
+  border-radius: 6px;
+  background: transparent;
+  color: #19d3ff;
+  font: 600 14px 'Rajdhani', sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.view-error__retry:focus-visible {
+  outline: 2px solid #19d3ff;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-fade {
+    transition: none;
+  }
+}
+
+/* Captions button: chat-bubble icon, same size as the hand icon; icon-only on narrow screens (chip-full hides). */
+.captions-btn svg {
+  flex: none;
+}
